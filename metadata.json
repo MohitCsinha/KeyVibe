@@ -1,0 +1,6 @@
+{
+  "name": "KeyVibe – Old Keypad Translator",
+  "description": "Translate classic Nokia multi-tap keypad codes to text and text to secret numeric codes with an interactive glowing 3×4 retro phone keypad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
