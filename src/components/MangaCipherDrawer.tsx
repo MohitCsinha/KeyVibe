@@ -5,12 +5,14 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Link2,
   Lock,
   Unlock,
   ArrowUpLeft,
   AlertTriangle,
 } from 'lucide-react';
 import {
+  buildCipherShareUrl,
   decryptMessage,
   encryptMessage,
   generatePassphrase,
@@ -37,8 +39,10 @@ export function MangaCipherDrawer({
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [cipherOutput, setCipherOutput] = useState<string>('');
+  const [shareUrl, setShareUrl] = useState<string>('');
   const [decryptedOutput, setDecryptedOutput] = useState<string>('');
   const [copiedCipher, setCopiedCipher] = useState<boolean>(false);
+  const [copiedLink, setCopiedLink] = useState<boolean>(false);
   const [copiedKey, setCopiedKey] = useState<boolean>(false);
   const [copiedDecrypted, setCopiedDecrypted] = useState<boolean>(false);
 
@@ -53,10 +57,15 @@ export function MangaCipherDrawer({
     e.preventDefault();
     setError(null);
     setCipherOutput('');
+    setShareUrl('');
+    setCopiedLink(false);
     setBusy(true);
     try {
       const result = await encryptMessage(sourceText, passphrase);
       setCipherOutput(result);
+      if (typeof window !== 'undefined') {
+        setShareUrl(buildCipherShareUrl(window.location.href, result));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Encryption failed.');
     } finally {
@@ -314,7 +323,49 @@ export function MangaCipherDrawer({
               {cipherOutput}
             </p>
 
+            {shareUrl && (
+              <div className="mt-3 border-t-2 border-dashed border-neutral-700 pt-3">
+                <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] font-bold">
+                  <span className="inline-flex items-center gap-1.5 text-neutral-200">
+                    <Link2 className="h-3.5 w-3.5 text-[#fb7185]" aria-hidden="true" />
+                    <span>Share Link</span>
+                  </span>
+                  <span className="font-mono text-neutral-400">
+                    Key not included
+                  </span>
+                </div>
+                <input
+                  type="text"
+                  readOnly
+                  aria-label="Encrypted message share link"
+                  value={shareUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  className="w-full min-h-[38px] border-2 border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-mono text-[11px] text-neutral-100 focus:border-[#fb7185] focus:outline-none"
+                />
+              </div>
+            )}
+
             <div className="mt-3.5 flex flex-wrap items-center gap-2">
+              {shareUrl && (
+                <button
+                  type="button"
+                  onClick={() => handleCopy(shareUrl, setCopiedLink)}
+                  className="manga-btn inline-flex min-h-[38px] items-center gap-1.5 bg-[#e11d48] px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Link Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Copy Link</span>
+                    </>
+                  )}
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => handleCopy(cipherOutput, setCopiedCipher)}
@@ -354,7 +405,7 @@ export function MangaCipherDrawer({
               <button
                 type="button"
                 onClick={() => onLoadIntoBar(cipherOutput)}
-                className="manga-btn inline-flex min-h-[38px] items-center gap-1.5 bg-[#e11d48] px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer whitespace-nowrap shrink-0"
+                className="manga-btn inline-flex min-h-[38px] items-center gap-1.5 bg-neutral-800 px-3.5 py-1.5 text-xs font-extrabold text-white cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Test Decrypt</span>

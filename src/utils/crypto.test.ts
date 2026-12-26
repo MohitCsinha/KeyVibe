@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CIPHER_PREFIX,
+  buildCipherShareUrl,
   decryptMessage,
   detectSearchMode,
   encryptMessage,
   generatePassphrase,
+  parseCipherFromUrl,
 } from './crypto';
 
 test('auto-detects empty, keypad numbers, text, and encrypted cipher', () => {
@@ -74,4 +76,25 @@ test('generates strong formatted random passphrases', () => {
   const b = generatePassphrase();
   assert.match(a, /^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/);
   assert.notEqual(a, b);
+});
+
+test('builds and parses share URL using hash fragment without leaking key', async () => {
+  const key = 'ultra-secret-pass';
+  const cipher = await encryptMessage('MEET AT 9', key);
+  const shareUrl = buildCipherShareUrl('https://keyvibe.example.com/app?foo=bar', cipher);
+
+  const parsedUrl = new URL(shareUrl);
+  assert.equal(parsedUrl.search, '');
+  assert.ok(parsedUrl.hash.startsWith('#cipher='));
+  assert.ok(!shareUrl.includes(key));
+
+  const extracted = parseCipherFromUrl(parsedUrl.hash, parsedUrl.search);
+  assert.equal(extracted, cipher);
+  assert.equal(await decryptMessage(extracted!, key), 'MEET AT 9');
+});
+
+test('parseCipherFromUrl supports query fallback and rejects non-KVX1 values', () => {
+  assert.equal(parseCipherFromUrl('', '?cipher=KVX1.a.b.c'), 'KVX1.a.b.c');
+  assert.equal(parseCipherFromUrl('#cipher=NOTVALID'), null);
+  assert.equal(parseCipherFromUrl('', ''), null);
 });

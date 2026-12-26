@@ -183,3 +183,47 @@ export function generatePassphrase(): string {
   }
   return `${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}`;
 }
+
+/**
+ * Builds a shareable URL containing only the encrypted KVX1 cipher inside
+ * the URL hash fragment (#cipher=...) so the secret key is never included
+ * and the ciphertext is not sent in HTTP query logs or Referer headers.
+ */
+export function buildCipherShareUrl(
+  baseUrl: string,
+  cipherPayload: string
+): string {
+  const trimmed = cipherPayload.trim();
+  if (!trimmed.startsWith(CIPHER_PREFIX)) {
+    throw new Error('Cannot create share link for an invalid cipher.');
+  }
+  const url = new URL(baseUrl);
+  url.search = '';
+  url.hash = `cipher=${encodeURIComponent(trimmed)}`;
+  return url.toString();
+}
+
+/**
+ * Extracts a KVX1 encrypted payload from the URL hash fragment (#cipher=...),
+ * with a fallback to query string (?cipher=...).
+ */
+export function parseCipherFromUrl(
+  hash: string,
+  search = ''
+): string | null {
+  const rawHash = hash.startsWith('#') ? hash.slice(1) : hash;
+  const hashParams = new URLSearchParams(rawHash);
+  const fromHash = hashParams.get('cipher');
+  if (fromHash && fromHash.trim().startsWith(CIPHER_PREFIX)) {
+    return fromHash.trim();
+  }
+
+  const rawSearch = search.startsWith('?') ? search.slice(1) : search;
+  const searchParams = new URLSearchParams(rawSearch);
+  const fromSearch = searchParams.get('cipher');
+  if (fromSearch && fromSearch.trim().startsWith(CIPHER_PREFIX)) {
+    return fromSearch.trim();
+  }
+
+  return null;
+}

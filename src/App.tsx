@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { MangaCipherDrawer } from './components/MangaCipherDrawer';
-import { detectSearchMode } from './utils/crypto';
+import { detectSearchMode, parseCipherFromUrl } from './utils/crypto';
 import {
   decodeKeypadToText,
   encodeTextToKeypad,
@@ -49,7 +49,10 @@ const SAMPLE_ITEMS = [
 ];
 
 export default function App() {
-  const [query, setQuery] = useState<string>('');
+  const [query, setQuery] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return parseCipherFromUrl(window.location.hash, window.location.search) ?? '';
+  });
   const [copied, setCopied] = useState<boolean>(false);
   const [encryptOpen, setEncryptOpen] = useState<boolean>(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,6 +88,9 @@ export default function App() {
     setQuery('');
     setCopied(false);
     setEncryptOpen(false);
+    if (typeof window !== 'undefined' && (window.location.hash || window.location.search)) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
     inputRef.current?.focus();
   }, []);
 
